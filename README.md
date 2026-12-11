@@ -14,13 +14,13 @@ In this project you will build a leak detector for ML and time-series code, usin
  
 **Time:** about 6 hours.
  
-### Step 1: Learn (about 2 hours)
+### Step 1: Learn (about 3 hours)
  
 Read in this order:
  
 1. scikit-learn guide, "Common pitfalls and recommended practices" (read the data leakage section): https://scikit-learn.org/stable/common_pitfalls.html
-2. Kaggle Learn, "Intermediate Machine Learning", lesson "Data Leakage": https://www.kaggle.com/learn (find the course, then the lesson)
-3. Kapoor & Narayanan, "Leakage and the Reproducibility Crisis in ML-based Science" (read the abstract and the taxonomy of 8 leakage types, skip the rest): https://arxiv.org/abs/2207.07048
+2. Kaggle Learn, "Intermediate Machine Learning", lesson "Data Leakage": [https://www.kaggle.com/learn](https://www.kaggle.com/code/alexisbcook/data-leakage) 
+3. Kapoor & Narayanan, "Leakage and the Reproducibility Crisis in ML-based Science" (read the abstract and the taxonomy of leakage types, skip the rest): https://arxiv.org/abs/2207.07048
 4. Python `ast` module overview, which you will use in Week 2: https://docs.python.org/3/library/ast.html
 ### Step 2: Set up (about 30 minutes)
  
