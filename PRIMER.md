@@ -13,7 +13,7 @@ You don't need to read it all at once. Read each part in the week that needs it.
 | [1](#part-1-ml-basics-recap-and-key-concepts) | ML basics recap and key concepts | Week 1 | 30 min |
 | [2](#part-2-time-series-and-trading-backtests) | Time series and trading backtests | Week 1 | 40 min |
 | [3](#part-3-the-9-leak-types) | The 9 leak types | Week 1 | 50 min |
-| [4](#part-4-tools-for-week-2) | Reading code with `ast`, and statistical checks | Week 2 | 30 min |
+| [4](#part-4-tools-for-week-2) | Reading code with `ast`, and statistical checks | Week 2 | 40 min |
 | [5](#part-5-tools-for-week-3) | Scoring a detector, and prompting an LLM | Week 3 | 30 min |
 | [6](#part-6-tools-for-week-4) | Failure analysis and the report | Week 4 | 10 min |
 | [Glossary](#glossary) | Short definitions of every term | Any time | |
@@ -406,7 +406,9 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=20)   # 20 t
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25)  # hundreds of rows
 ```
 
-**Project rule.** Label it when the test set has fewer than 100 rows, or a backtest makes fewer than 30 trades. [Part 4](#42-how-sure-is-a-score) shows why.
+**Project rule.** Label it when the test set has fewer than 100 rows, or a backtest makes fewer than 30 trades. [Part 4](#42-how-sure-is-a-score) shows why. With cross-validation, every row is scored once, so count all the rows.
+
+**Watch out for small built-in datasets.** Iris has 150 rows, wine 178 and diabetes 442. With `test_size=0.2` they leave 30, 36 and 89 test rows, so all three are `tiny_eval_set`, even when nothing else is wrong.
 
 **Lines to label.** The line that makes the evaluation small (`test_size=20`, or a short date range), and the line that reports the score.
 
@@ -691,6 +693,104 @@ print(find_negative_shifts(code))
 
 It prints `[3, 5]`. Line 5 is a real leak. Line 3 is a **false alarm**: it builds the target, which is correct. Improving rules like this is your Week 2 work. (A hint for this one: look at what the result is assigned to.)
 
+**Tricks for writing rules.** Five things you will need in Week 2. **Run this:**
+
+```python
+import ast
+
+code = '''import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+df = pd.read_csv("prices.csv")
+df["target"] = (df["close"].shift(-1) > df["close"]).astype(int)
+df["avg"] = df["close"].rolling(5, center=True).mean()
+X = StandardScaler().fit_transform(df[["avg"]])
+X_train, X_test, y_train, y_test = train_test_split(X, df["target"])
+for C in [0.01, 0.1, 1, 10]:
+    for seed in range(5, 15):
+        pass
+'''
+tree = ast.parse(code)
+
+# 1. ast.unparse turns any node back into code text
+for node in ast.walk(tree):
+    if isinstance(node, ast.Assign):
+        print(node.lineno, ast.unparse(node.targets[0]))
+
+# 2. What is a call's result assigned to? Start from each assignment and look inside it
+for node in ast.walk(tree):
+    if isinstance(node, ast.Assign):
+        target = ast.unparse(node.targets[0])
+        for inner in ast.walk(node.value):
+            if (isinstance(inner, ast.Call)
+                    and isinstance(inner.func, ast.Attribute)
+                    and inner.func.attr == "shift"):
+                print("shift on line", inner.lineno, "is assigned to", target)
+
+# 3. Keyword arguments, such as center=True
+for node in ast.walk(tree):
+    if isinstance(node, ast.Call):
+        for kw in node.keywords:
+            if kw.arg == "center" and ast.unparse(kw.value) == "True":
+                print("center=True on line", node.lineno)
+
+# 4. Line order: is anything fitted before the split?
+def call_lines(tree, name):
+    """Lines of every call to a function or method with this name."""
+    lines = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            called = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if called == name:
+                lines.append(node.lineno)
+    return sorted(lines)
+
+split_lines = call_lines(tree, "train_test_split")
+fit_lines = call_lines(tree, "fit") + call_lines(tree, "fit_transform")
+print("split:", split_lines, " fits:", fit_lines)
+
+# 5. Loops: how many times does each one run?
+def loop_size(for_node):
+    """How many times a for loop runs, if the code shows it plainly. Otherwise None."""
+    it = for_node.iter
+    if isinstance(it, (ast.List, ast.Tuple)):
+        return len(it.elts)
+    if isinstance(it, ast.Call) and getattr(it.func, "id", None) == "range":
+        try:
+            return len(range(*[ast.literal_eval(a) for a in it.args]))
+        except (ValueError, TypeError):
+            return None
+    return None
+
+for node in ast.walk(tree):
+    if isinstance(node, ast.For):
+        print("loop on line", node.lineno, "runs", loop_size(node), "times")
+```
+
+```
+4 df
+5 df['target']
+6 df['avg']
+7 X
+8 (X_train, X_test, y_train, y_test)
+shift on line 5 is assigned to df['target']
+center=True on line 6
+split: [8]  fits: [7]
+loop on line 9 runs 4 times
+loop on line 10 runs 10 times
+```
+
+- `ast.unparse` is the easiest way to check a name or a value, as in `ast.unparse(kw.value) == "True"`.
+- A node doesn't know its parent, so `ast.walk` alone can't tell you what a result is assigned to. Start from the assignment instead (trick 2).
+- A call can span several lines. `node.lineno` is its first line and `node.end_lineno` its last. The Week 2 starter code has a helper, `node_lines(node)`, that returns all of them.
+- Line order (trick 4) is only a rough guide. A helper function defined at the top, but called after the split, fools it.
+- `loop_size` (trick 5) only understands a list or a `range` written in the loop line itself. For `for C in Cs:`, you would have to find where `Cs` was defined.
+
+When a rule fails for reasons like these, write it down. It is a result for Week 4.
+
+To see how any line looks as a tree, run `print(ast.dump(ast.parse("your line here"), indent=2))`. When you get stuck on a rule, dump the line you want to catch.
+
 **What rules can't do.** A rule can't follow `n = -1` and then `shift(n)`, and it struggles with leaks hidden in helper functions or with renamed variables. It can't know what a column means. Those cases are the semantic tier, where the LLM has to prove itself in Week 3.
 
 **Further reading:**
@@ -746,7 +846,26 @@ print("best of 200:   ", round(max(sharpes), 2))
 
 The typical strategy has a Sharpe near 0, as it should. The best of 200 looks like a real strategy, but none of them is. This is what happens when someone tries 200 settings and reports only the winner.
 
-A checker can count the tries from the code (`range(200)`, or the size of a parameter grid). It can then compare the reported score with the best score pure luck would give for that many tries, by running a simulation like the one above. If the reported score isn't clearly above the luck level, flag it.
+A checker can count the tries from the code (`range(200)`, or the size of a parameter grid). The project rule is simple: flag `best_of_many` when the reported number is the best of 20 or more tries. The simulation explains why. Put the luck level in the finding's reason, for example "best of 200 tries: 200 strategies with no edge already reach a Sharpe of about 1.6". A reported score near the luck level means nothing. One far above it may be real, but it still has to be tested on data that wasn't searched.
+
+The same idea works for accuracy. If every try has the same true accuracy on the same number of test rows, the best of many tries looks like this:
+
+```python
+import numpy as np
+
+def luck_level_accuracy(n_tries, n_rows, true_accuracy=0.5, repeats=2000):
+    """Typical best accuracy out of n_tries tries that are all, truly, equally good."""
+    rng = np.random.default_rng(0)
+    best = [rng.binomial(n_rows, true_accuracy, size=n_tries).max() / n_rows for _ in range(repeats)]
+    return np.median(best)
+
+print(luck_level_accuracy(20, 100))    # about 0.59: the best of 20 coin-flip models on 100 rows
+print(luck_level_accuracy(200, 100))   # about 0.63
+```
+
+This treats the tries as unrelated, so it overstates luck a little. Tries scored on the same test rows tend to agree with each other.
+
+When the tries are a `GridSearchCV` on the training data, followed by one score on the test set, the reported number is not the best of many: that is the correct way to search (see [3.4](#34-clean-scripts-that-look-leaky)). Flag it only if the code reports `best_score_`, or picks the best by its test score.
 
 **Going further (optional):** the *Deflated Sharpe Ratio* (Bailey and López de Prado, 2014) makes this correction with a formula instead of a simulation.
 
