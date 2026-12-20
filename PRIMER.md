@@ -6,7 +6,7 @@ Every code block marked **Run this** works as-is in Google Colab or a Kaggle not
 
 ## How to use this file
 
-You don't need to read it all at once. Read each part in the week that needs it. The README's weekly hours already include this reading.
+You don't need to read it all at once. Read each part in the week that needs it. The weekly hours in the README already include this reading.
 
 | Part | Topic | Read in | Time |
 |------|-------|---------|------|

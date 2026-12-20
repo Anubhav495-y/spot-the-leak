@@ -52,7 +52,7 @@ def check_negative_shift(tree, source):
     return found
 
 
-# Your Week 2 checks go here (README, Week 2, Step 3).
+# Your Week 2 checks go here (WEEK2.md, Step 3).
 
 
 RULES = [

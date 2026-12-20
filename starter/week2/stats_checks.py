@@ -36,7 +36,7 @@ def check_small_test_size(tree, source):
     return found
 
 
-# Your Week 2 checks go here (README, Week 2, Step 4).
+# Your Week 2 checks go here (WEEK2.md, Step 4).
 
 
 STATS_CHECKS = [
