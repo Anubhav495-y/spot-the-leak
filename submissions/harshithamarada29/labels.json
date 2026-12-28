@@ -1,0 +1,15 @@
+{
+  "script-1.py": ["future_info"],
+  "script-2.py": ["preprocessing_before_split"],
+  "script-3.py": ["tiny_eval_set"],
+  "script-4.py": ["best_of_many", "test_used_for_selection"],
+  "script-5.py": ["test_used_for_selection"],
+  "script-6.py": ["target_leakage"],
+  "script-7.py": ["group_leakage"],
+  "script-8.py": ["zero_costs"],
+  "script-9.py": ["same_bar_trading"],
+  "script-10.py": [],
+  "script-11.py": [],
+  "script-12.py": [],
+  "script-13.py": []
+}
