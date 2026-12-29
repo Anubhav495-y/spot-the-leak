@@ -8,7 +8,7 @@ In this project you will build a leak detector for ML and time-series code, usin
 
 > **New to leakage, time series or trading?** [PRIMER.md](PRIMER.md) starts with a recap of ML basics and the key ML concepts you need for this project, then covers everything else. Each week below says which part of it to read, and the reading time is included in the weekly hours.
 
-> **Current week: Week 2. Instructions: [WEEK2.md](WEEK2.md).** Week 1 stays below for reference.
+> **Current week: Week 3. Instructions: [WEEK3.md](WEEK3.md).** Week 1 stays below for reference, and Week 2 is in [WEEK2.md](WEEK2.md).
  
 ---
  
@@ -142,7 +142,7 @@ A pull request titled `Week 1: <your-github-username>`, opened by the end of the
 |------|-------|--------------|------------|------|
 | 1 | Leakage types and a small labeled benchmark | [Week 1](#week-1-understand-leakage-and-build-a-mini-benchmark), above | PRIMER Parts 1-3 | about 9 h |
 | 2 | Rule-based checks with `ast`, plus statistical checks. Measure them on your own benchmark, then once on the other mentees' | [WEEK2.md](WEEK2.md) | PRIMER Part 4 | about 6.5 h |
-| 3 | Scoring (precision, recall, false alarms) and prompting a small open LLM | Coming soon | PRIMER Part 5 | about 6.5 h |
+| 3 | Scoring (precision, recall, false alarms) for each type and tier, and prompting a small open LLM as a second detector | [WEEK3.md](WEEK3.md) | PRIMER Part 5 | about 6.5 h |
 | 4 | Compare the three methods, analyze failures, write the report | Coming soon | PRIMER Part 6 | about 6 h |
 
 Total: about 28 hours, including about 3 hours of primer reading.

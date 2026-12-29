@@ -905,6 +905,8 @@ A detector reads a script and returns **findings**, each with a type and some li
 
 *Example:* the benchmark has 10 labeled flaws. A detector makes 9 findings, and 7 of them match a labeled flaw. TP = 7, FP = 2, FN = 3. Precision = 7/9 ≈ 0.78, recall = 7/10 = 0.70, F1 ≈ 0.74.
 
+**When a count is zero.** If a detector never flags a type, its precision for that type is 0 ÷ 0, which is undefined. Show it as "-", not as 0% or 100%. The same goes for recall on a type that no script has.
+
 **Line accuracy:** among the true positives, the share where the detector names at least one of your labeled lines. This is why you list every line that is part of a leak.
 
 **Per tier:** compute precision, recall and F1 separately for the types in each tier. This shows whether rules really win the syntactic tier and the LLM the semantic one.
@@ -917,6 +919,8 @@ A detector reads a script and returns **findings**, each with a type and some li
 - **Size:** the free Colab GPU (a T4) has 16 GB of memory. A 1.5B or 3B model runs comfortably. A 7B model fits if you load it in 4-bit.
 - **Tokens and context window:** a model reads text as tokens, which are pieces of words. Its context window is how many tokens it can read at once. A 30-line script is small enough for any of these models.
 - **Repeatable answers:** turn sampling off (`do_sample=False` in Hugging Face `transformers`) so the same script always gets the same answer. Otherwise your scores change from run to run.
+
+The Week 3 starter code in `starter/week3/` loads the model, numbers the lines, turns sampling off and reads the JSON for you. Your job is the prompt.
 
 **Prompting.** Describe the task, list the 9 types with a one-line definition each (from [3.2](#32-summary)), and ask for JSON only. Number the lines, because models are bad at counting them:
 
